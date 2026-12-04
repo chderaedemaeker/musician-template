@@ -1,13 +1,16 @@
 ---
 title: Jonathan Harvey - Scena
 date: "2026-03-18T00:00"
-type: Concert
+type: Video, Concert
 image: /images/DSC_1089.jpg
 hide_image: false
 link: ""
 place: Cologne Kunststation Sankt Peter
 collaborators: ÉRMA Ensemble
 featured: false
+links:
+  - label: Youtube
+    url: youtu.be/lZmiPbVkf5E
 layout: highlight.html
 tags: highlights
 lang: de
