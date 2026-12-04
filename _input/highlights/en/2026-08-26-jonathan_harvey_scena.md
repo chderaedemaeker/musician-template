@@ -9,8 +9,8 @@ place: Cologne Kunststation Sankt Peter
 collaborators: ÉRMA Ensemble
 featured: false
 links:
-  - label: Youtube
-    url: youtu.be/lZmiPbVkf5E
+  - label: YouTube
+    url: "https://youtu.be/lZmiPbVkf5E"
 layout: highlight.html
 tags: highlights
 lang: en
