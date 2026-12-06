@@ -1042,7 +1042,9 @@ class App {
         <div class="notion-table" id="notion-table" style="grid-template-columns: ${gridCols};">
           <div class="notion-th notion-th-check"><input type="checkbox" id="select-all-checkbox" class="entry-checkbox" /></div>
           <div class="notion-th"></div>
-          ${columns.map(c => `<div class="notion-th" data-sort="${c.key}">${esc(c.label)}<span class="sort-icon"></span></div>`).join('')}
+          ${columns.map(c => c.type === 'date'
+            ? `<div class="notion-th notion-th-date" data-sort="${c.key}"><span class="notion-th-day">${esc(c.label)}<span class="sort-icon"></span></span><span class="notion-th-hour">Hour</span></div>`
+            : `<div class="notion-th" data-sort="${c.key}">${esc(c.label)}<span class="sort-icon"></span></div>`).join('')}
           <div id="notion-body"><div class="loading-state"><span class="spinner"></span> Loading concerts...</div></div>
         </div>
       </div>`;
@@ -1838,7 +1840,14 @@ class App {
             <span class="cedit-row-label">Starts${hintFor('date')}</span>
             <div class="cedit-row-control dtp2-chips">
               <button type="button" class="dtp2-chip dtp2-start active">–</button>
-              <input type="time" class="dtp2-time dtp2-start-time" value="${esc((data.date || '').substring(11, 16))}" />
+            </div>
+          </div>
+          <div class="cedit-row">
+            <span class="cedit-row-label">Hour</span>
+            <div class="cedit-row-control dtp2-chips">
+              <input type="time" class="dtp2-time dtp2-start-time" aria-label="Start hour" value="${esc((data.date || '').substring(11, 16) === '00:00' ? '' : (data.date || '').substring(11, 16))}" />
+              <span class="dtp2-time-note"></span>
+              <button type="button" class="dtp2-time-clear" hidden>Remove hour</button>
             </div>
           </div>
           <div class="cedit-row">
@@ -1974,12 +1983,23 @@ class App {
 
     startChip.addEventListener('click', () => { active = 'start'; syncChips(); });
     if (endChip) endChip.addEventListener('click', () => { active = 'end'; syncChips(); });
+    // An empty hour is stored as 00:00, which the site leaves out
+    const timeNote = card.querySelector('.dtp2-time-note');
+    const timeClear = card.querySelector('.dtp2-time-clear');
+    const syncTime = () => {
+      const has = !!startTime.value;
+      timeNote.textContent = has ? '' : 'No hour set \u2014 the site shows only the date';
+      timeClear.hidden = !has;
+    };
     startTime.addEventListener('input', () => {
       if (startHid.value) {
         startHid.value = startHid.value.substring(0, 10) + 'T' + (startTime.value || '00:00');
         ping(startHid);
       }
+      syncTime();
     });
+    timeClear.addEventListener('click', () => { startTime.value = ''; ping(startTime); });
+    syncTime();
     multi.addEventListener('change', () => {
       if (multi.checked) {
         endWrap.hidden = false;

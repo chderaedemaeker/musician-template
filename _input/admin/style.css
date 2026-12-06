@@ -698,9 +698,10 @@ a:hover { opacity: 0.6; }
   cursor: default;
 }
 
+/* Wide enough for "08:00 PM" on browsers that use a 12-hour clock */
 .notion-time-input {
   flex: 0 0 auto;
-  width: 5.4rem;
+  width: 6.9rem;
   height: 100%;
   padding: .45rem .4rem;
   border: none;
@@ -717,7 +718,7 @@ a:hover { opacity: 0.6; }
 
 .notion-date-input {
   flex: 0 0 auto;
-  width: auto;
+  width: 8.8rem;
   height: 100%;
   padding: .45rem .6rem;
   border: none;
@@ -730,6 +731,11 @@ a:hover { opacity: 0.6; }
 }
 
 .notion-date-input:hover { background: var(--off-white); }
+
+/* Header of the date column: "Date" over the day, "Hour" over the time */
+.notion-th.notion-th-date { padding: 0; }
+.notion-th-day { flex: 0 0 8.8rem; box-sizing: border-box; padding: .5rem .6rem; }
+.notion-th-hour { padding: .5rem .4rem; }
 .notion-date-input:focus { background: var(--white); box-shadow: inset 0 0 0 2px var(--near-black); }
 
 .notion-cell-actions {
@@ -1843,6 +1849,42 @@ body { letter-spacing: -0.01em; }
   cursor: pointer;
   transition: background-color .15s ease, border-color .15s ease;
 }
+
+.cedit-row-control .dtp2-time {
+  width: auto;
+  min-width: 7.4rem;
+  font-size: .85rem;
+  background: var(--off-white);
+  border: 1px solid transparent;
+  border-radius: 7px;
+  padding: .3rem .6rem;
+  cursor: pointer;
+}
+
+.cedit-row-control .dtp2-time:hover,
+.cedit-row-control .dtp2-time:focus {
+  border-color: var(--near-black);
+  background: #fff;
+}
+
+.dtp2-time-note {
+  font-size: .78rem;
+  color: var(--dark-grey);
+}
+
+.dtp2-time-clear {
+  font-family: inherit;
+  font-size: .78rem;
+  color: var(--dark-grey);
+  background: none;
+  border: none;
+  padding: .2rem .3rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.dtp2-time-clear:hover { color: var(--near-black); }
 
 .dtp2-chip.active {
   border-color: var(--near-black);

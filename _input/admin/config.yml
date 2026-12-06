@@ -38,7 +38,7 @@ collections:
     preview_path: "en/concerts/{{year}}-{{month}}-{{day}}-{{slug}}"
     fields:
       - {label: "Title", name: "title", widget: "string", required: true, hint: "The name of the concert as shown on the site, e.g. \"Recital\" or \"Four Seasons\"."}
-      - {label: "Date", name: "date", widget: "datetime", required: true, default: "", format: "YYYY-MM-DDTHH:mm:ss", picker_utc: false, hint: "Leave the time at 00:00 if the concert has no specific hour — it will be hidden on the site."}
+      - {label: "Date", name: "date", widget: "datetime", required: true, default: "", format: "YYYY-MM-DDTHH:mm:ss", picker_utc: false, hint: "Leave the hour empty if the concert has no specific hour — the site then shows only the date."}
       - {label: "End date (optional)", name: "date_end", widget: "datetime", required: false, default: "", format: "YYYY-MM-DDTHH:mm:ss", picker_utc: false, hint: "Only for concerts spanning multiple days, e.g. 12–16 August."}
       - {label: "Month and year only", name: "month_only", widget: "boolean", required: false, default: false, hint: "Turn on when the exact day isn't known yet — the site shows only \"August 2026\". Set the date to any day in that month."}
       - {label: "Place", name: "place", widget: "string", required: false, autocomplete: true, hint: "City and country, e.g. \"Ghent, Belgium\". Start typing to reuse a place from earlier concerts."}
