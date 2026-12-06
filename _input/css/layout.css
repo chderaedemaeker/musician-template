@@ -412,8 +412,8 @@ main {
   transition: opacity var(--dur-med) var(--ease), transform var(--dur-med) var(--ease);
 }
 
-/* ── Home page: the name starts big over the photo, the menu only
-      arrives once you scroll ── */
+/* ── Home page: the bar rides over the photo; the name keeps its
+      normal navbar size throughout ── */
 .nav-transparent {
   border-color: transparent;
 }
@@ -430,10 +430,6 @@ main {
   height: var(--nav-height);
   margin-top: calc(50vh - var(--nav-height) / 2);
   margin-bottom: calc(-50vh - var(--nav-height) / 2);
-}
-
-.nav-transparent:not(.is-scrolled) .nav-brand a {
-  font-size: 4.5rem;
 }
 
 .nav-transparent .nav-brand a,
@@ -500,10 +496,6 @@ main {
 }
 
 @media (max-width: 768px) {
-  .nav-transparent:not(.is-scrolled) .nav-brand a {
-    font-size: min(2.25rem, 8vw);
-  }
-
   /* On phones the hamburger stays pinned to the top right corner —
      only the name rides at the hero midline */
   .nav-transparent .hamburger {

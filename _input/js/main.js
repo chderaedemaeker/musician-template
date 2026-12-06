@@ -36,8 +36,8 @@
   var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* Navbar behavior: the bar fades away while scrolling down (only the
-     name stays); it returns on scroll-up. On the home page the name
-     starts big over the photo and settles once scrolling begins. */
+     name stays); it returns on scroll-up. On the home page the bar
+     starts at the middle of the photo and pins at the top. */
   document.addEventListener('DOMContentLoaded', function () {
     var nav = document.querySelector('.nav');
     if (!nav) return;
@@ -50,7 +50,7 @@
       var y = window.scrollY;
       if (isHero) {
         /* the bar is position: sticky — it travels natively. These only
-           flip classes: docked size at the pin point, and the veil
+           flip classes: docked state at the pin point, and the veil
            background once the hero photo has fully passed. */
         var pinY = window.innerHeight * 0.5 - nav.offsetHeight / 2;
         if (y >= pinY - 1) nav.classList.add('is-scrolled');
