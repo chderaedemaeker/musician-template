@@ -288,9 +288,13 @@ function slugify(text) {
     .replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').substring(0, 60);
 }
 
-function generateFilename(title) {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}-${slugify(title)}.md`;
+// `day` is the entry's own YYYY-MM-DD (a concert's date); without it, today.
+function generateFilename(title, day) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day || '')) {
+    const now = new Date();
+    day = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+  }
+  return `${day}-${slugify(title)}.md`;
 }
 
 function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
@@ -3284,8 +3288,24 @@ class App {
       showStatus('error', 'Fill in the end date completely (day and time), or untick "runs for several days"');
       return;
     }
-    if (isNew) {
-      filename = generateFilename(state.data[locales[0]].title);
+    // A new entry gets its name once; after a half-finished save (some
+    // languages written) the same name is kept so the rest joins it.
+    if (isNew && !locales.some(l => state.sha[l])) {
+      const first = state.data[locales[0]];
+      const day = col.name === 'concerts' ? String(first.date || '').substring(0, 10) : '';
+      const wanted = generateFilename(first.title, day);
+      // Never reuse an existing name: a second concert with the same title
+      // and date would otherwise replace the first.
+      let taken;
+      try {
+        const tree = await this.api.getTree(isI18n ? `${col.folder}/${locales[0]}` : col.folder);
+        taken = new Set(tree.map(f => f.name));
+      } catch (e) {
+        showStatus('error', 'Could not save — checking for an existing entry with this name failed. Your changes are still in the form: press Save again.');
+        return;
+      }
+      filename = wanted;
+      for (let n = 2; taken.has(filename); n++) filename = wanted.replace(/\.md$/, `-${n}.md`);
       state.filename = filename;
     }
     if (isI18n) {
@@ -3339,7 +3359,11 @@ class App {
         const content = FrontMatter.serialize(data, state.body[loc] || '');
         const path = isI18n ? `${col.folder}/${loc}/${filename}` : `${col.folder}/${filename}`;
         const msg = isNew ? `Create ${col.label}: ${data.title || filename}` : `Update ${col.label}: ${data.title || filename}`;
-        const result = await this.api.saveFile(path, content, msg, state.sha[loc] || undefined);
+        // A brand-new file is created without saveFile's retry, which would
+        // look up an existing file under this name and overwrite it.
+        const result = (isNew && !state.sha[loc])
+          ? await this.api.createOrUpdateFile(path, content, msg)
+          : await this.api.saveFile(path, content, msg, state.sha[loc] || undefined);
         state.sha[loc] = result.content.sha;
         state.filePath[loc] = path;
       }
