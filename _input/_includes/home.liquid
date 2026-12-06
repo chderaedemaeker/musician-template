@@ -13,23 +13,6 @@
   </span>
 </div>
 
-<!-- Latest note — a quiet thought drifting above the grid; the thought
-     itself is the link, nothing else -->
-{% assign latestNote = collections.notes | sort: 'date' | reverse | first %}
-{% if latestNote %}
-<section class="note-drift" aria-label="{{ languages[lang].notes_title }}">
-  <a class="note-drift-link" href="/en/notes/" aria-label="{{ languages[lang].notes_title }}">
-    <p class="note-drift-text">{{ latestNote.templateContent | strip_html }}</p>
-    <span class="note-drift-meta"><span class="note-drift-date">{{ latestNote.date | shortDate }} &middot; {{ latestNote.data.title }}</span></span>
-  </a>
-  {% assign photos = latestNote.data.photos %}
-  {% assign title = latestNote.data.title %}
-  {% assign notePhotosExtra = " note-photos--index" %}
-  {% include "note-photos.liquid" %}
-  {% assign notePhotosExtra = "" %}
-</section>
-{% endif %}
-
 <!-- Bento: everything at a glance -->
 <section class="section container">
   <div class="bento reveal-group bento--nonotes">

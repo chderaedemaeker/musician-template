@@ -23,7 +23,7 @@
       {% endif %}
       {% if note.data.links and note.data.links.size > 0 %}
       <div class="note-links">
-        {% for l in note.data.links %}<a class="note-link-float" href="{{ l.url }}" target="_blank" rel="noopener">{{ l.label }} <span class="note-link-arrow" aria-hidden="true">&#8599;</span></a>{% endfor %}
+        {% for l in note.data.links %}<a class="note-link-float" href="{{ l.url }}" target="_blank" rel="noopener">{{ l.label }} <svg class="note-link-arrow" aria-hidden="true" viewBox="0 0 12 12" width="0.7em" height="0.7em" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 9.5l7-7M4 2.5h5.5V8"/></svg></a>{% endfor %}
       </div>
       {% endif %}
     </section>
