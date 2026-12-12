@@ -32,8 +32,8 @@ img.prog-img.prog-loaded {
   content: '';
   position: absolute;
   inset: 0;
-  background: url('/images/texture-grain.webp') repeat;
-  background-size: 600px auto;
+  background: var(--grain) repeat;
+  background-size: 300px 300px;
   mix-blend-mode: overlay;
   pointer-events: none;
   z-index: 1;
