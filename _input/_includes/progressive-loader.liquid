@@ -15,6 +15,17 @@
     var REST_AT_ONCE = 2;
     var saveData = !!(navigator.connection && navigator.connection.saveData);
 
+    /* Can this browser show AVIF? Asked once with a 2-pixel picture;
+       the real photos wait for the answer (a few milliseconds). */
+    var avif = null, avifWaiters = [];
+    (function () {
+      var t = new Image();
+      function answer(yes) { avif = yes; avifWaiters.forEach(function (f) { f(); }); avifWaiters = []; rest(); }
+      t.onload = function () { answer(t.width === 2); };
+      t.onerror = function () { answer(false); };
+      t.src = 'data:image/avif;base64,AAAAHGZ0eXBhdmlmAAAAAGF2aWZtaWYxbWlhZgAAAOptZXRhAAAAAAAAACFoZGxyAAAAAAAAAABwaWN0AAAAAAAAAAAAAAAAAAAAAA5waXRtAAAAAAABAAAAImlsb2MAAAAAREAAAQABAAAAAAEOAAEAAAAAAAAAFAAAACNpaW5mAAAAAAABAAAAFWluZmUCAAAAAAEAAGF2MDEAAAAAamlwcnAAAABLaXBjbwAAABNjb2xybmNseAACAAIABoAAAAAMYXYxQ4EgAgAAAAAUaXNwZQAAAAAAAAACAAAAAgAAABBwaXhpAAAAAAMICAgAAAAXaXBtYQAAAAAAAAABAAEEgYIDhAAAABxtZGF0EgAKBDgANgkyChgACiiihAAArqA=';
+    })();
+
     /* CSS pixels the photo really spans: object-fit: cover can show it
        wider than its box. Layout size, so rotations and zooms don't count. */
     function shownWidth(img) {
@@ -46,12 +57,21 @@
       if (el.decode) el.decode().then(yes, function () {});
     }
 
-    function loadHigh(img, hasLow) {
+    function loadHigh(img, hasLow, jpegOnly) {
+      if (avif === null) { avifWaiters.push(function () { loadHigh(img, hasLow); }); return; }
       var src = img.dataset.src, set = img.dataset.srcset;
-      if (!src || img._progHigh) return;
+      if (!src || (img._progHigh && !jpegOnly)) return;
+      var useAvif = avif && !jpegOnly && !!img.dataset.srcsetAvif;
+      if (useAvif) set = img.dataset.srcsetAvif;
+      if (!jpegOnly) busy++;
       img._progHigh = true;
-      busy++;
       function done() { busy--; rest(); }
+      /* an AVIF that will not load: fall back to the JPEG once */
+      function failed() {
+        if (useAvif) loadHigh(img, hasLow, true);
+        else if (hasLow) done();
+        else swap();
+      }
       var sizes = shownWidth(img) + 'px';
       /* fetch and decode off-screen, then swap — the stand-in stays up meanwhile */
       var pre = new Image();
@@ -62,12 +82,13 @@
         img.removeAttribute('data-src');
         img.removeAttribute('data-srcset');
         img.removeAttribute('data-low-srcset');
+        img.removeAttribute('data-srcset-avif');
         /* also covers a stand-in that never showed up */
         if (!img.classList.contains('prog-loaded')) reveal(img);
         done();
       }
       /* if the real photo fails, the stand-in simply stays */
-      whenReady(pre, swap, hasLow ? done : swap);
+      whenReady(pre, swap, failed);
       if (set) { pre.sizes = sizes; pre.srcset = set; }
       pre.src = src;
     }
@@ -75,7 +96,7 @@
     /* Nothing near the screen is waiting any more: sharpen the rest of
        the page in reading order (not for visitors on a data-saving setting) */
     function rest() {
-      if (!lowsDone || near.length || saveData) return;
+      if (avif === null || !lowsDone || near.length || saveData) return;
       for (var i = 0; i < all.length && busy < REST_AT_ONCE; i++) {
         var img = all[i];
         if (!img._progHigh && img.dataset.src) loadHigh(img, !!img.dataset.lowSrcset);

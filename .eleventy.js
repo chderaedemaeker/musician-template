@@ -165,11 +165,17 @@ async function buildProgressiveImg(inputPath, alt) {
     // 1350px file, not just the steps below it
     const steps = [600, 1200, 1800, 2400, 3200];
     const widths = steps.filter(w => w < info.width).concat(Math.min(info.width, steps[steps.length - 1]));
-    const fullMeta = await Image(inputPath, imageOptions(widths));
+    // AVIF for browsers that can show it (about half the bytes), JPEG for the rest
+    const fullMeta = await Image(inputPath, {
+        ...imageOptions(widths),
+        formats: ["avif", "jpeg"],
+        sharpAvifOptions: { quality: 60, effort: 2 },
+    });
     const jpegSrcset = fullMeta.jpeg.map(i => `${i.url} ${i.width}w`).join(', ');
     const fullSrc = fullMeta.jpeg[fullMeta.jpeg.length - 1].url;
+    const avifSrcset = fullMeta.avif.map(i => `${i.url} ${i.width}w`).join(', ');
 
-    return `<div class="prog-img-wrap" style="background-color:${info.color}"><img ${imgAttrs}${lowAttr} data-src="${fullSrc}" data-srcset="${jpegSrcset}" /></div>${credit}`;
+    return `<div class="prog-img-wrap" style="background-color:${info.color}"><img ${imgAttrs}${lowAttr} data-src="${fullSrc}" data-srcset="${jpegSrcset}" data-srcset-avif="${avifSrcset}" /></div>${credit}`;
 }
 
 function lowImageOptions() {
@@ -178,7 +184,7 @@ function lowImageOptions() {
         // AVIF with full colour detail: a JPEG this small goes blotchy.
         // Browsers without AVIF skip the stand-in and wait for the real photo.
         formats: ["avif"],
-        sharpAvifOptions: { quality: 42, chromaSubsampling: "4:4:4" },
+        sharpAvifOptions: { quality: 42, chromaSubsampling: "4:4:4", effort: 2 },
         // own file names, so they never overwrite a full-quality file
         filenameFormat: (id, src, width, format) => randomHash(src + ":low", width, format),
     };
