@@ -19,11 +19,11 @@
 
     <div class="nav-links">
       {% for item in navigation[lang] %}
-        <a href="{{ item.url }}"{% if page.url == item.url %} class="active" aria-current="page"{% endif %}>{{ item.text }}</a>
+        <a href="{{ item.url }}" style="--i: {{ forloop.index0 }}"{% if page.url == item.url %} class="active" aria-current="page"{% endif %}>{{ item.text }}</a>
       {% endfor %}
     </div>
 
-    <div class="lang-picker">
+    <div class="lang-picker" style="--i: {{ navigation[lang].size }}">
       <button type="button" class="lang-picker-btn" aria-haspopup="true" aria-expanded="false" aria-label="Language">{{ lang }} <span class="lang-caret" aria-hidden="true">&#9662;</span></button>
       <div class="lang-picker-menu" hidden>
         {% assign langCodes = site.languages %}{% if langCodes == nil or langCodes.size == 0 %}{% assign langCodes = "en|nl|fr|de" | split: "|" %}{% endif %}

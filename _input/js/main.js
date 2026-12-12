@@ -52,7 +52,7 @@
         /* the bar is position: sticky — it travels natively. These only
            flip classes: docked state at the pin point, and the veil
            background once the hero photo has fully passed. */
-        var pinY = window.innerHeight * 0.5 - nav.offsetHeight / 2;
+        var pinY = parseFloat(getComputedStyle(nav).marginTop) || 0;
         if (y >= pinY - 1) nav.classList.add('is-scrolled');
         else if (y < pinY - 40) nav.classList.remove('is-scrolled');
         var pastY = window.innerHeight - nav.offsetHeight;
@@ -525,8 +525,11 @@
     if (wrap) big.style.backgroundColor = getComputedStyle(wrap).backgroundColor;
     if (img.getAttribute('width')) big.width = img.getAttribute('width');
     if (img.getAttribute('height')) big.height = img.getAttribute('height');
-    if (img.srcset || img.dataset.srcset) {
-      big.srcset = img.srcset || img.dataset.srcset;
+    /* data-src is still there while the small stand-in is showing —
+       the large view always asks for the real photo */
+    var fullSet = img.dataset.src ? img.dataset.srcset : img.srcset;
+    if (fullSet) {
+      big.srcset = fullSet;
       big.sizes = '92vw';
     }
     big.src = img.dataset.src || img.currentSrc || img.src;

@@ -1271,28 +1271,19 @@ li:last-child > .upcoming-item {
   pointer-events: none;
   opacity: 0;
   transform: translateX(-50%);
-  animation: hero-scroll-hint 8s ease-in-out 1s 1 forwards;
+  animation: hero-scroll-hint-in 1.2s ease 1.6s forwards,
+             hero-scroll-hint-nod 2.8s ease-in-out 2.8s infinite;
 }
 
 .hero-scroll-hint svg { display: block; }
 
-@keyframes hero-scroll-hint {
-  0%   { opacity: 0; transform: translateX(-50%) translateY(0); }
-  9%   { opacity: 1; transform: translateX(-50%) translateY(0); }
-  /* first pair of nudges */
-  13%  { transform: translateX(-50%) translateY(9px); }
-  17%  { transform: translateX(-50%) translateY(0); }
-  21%  { transform: translateX(-50%) translateY(9px); }
-  25%  { transform: translateX(-50%) translateY(0); }
-  /* rest */
-  55%  { opacity: 1; transform: translateX(-50%) translateY(0); }
-  /* second pair */
-  59%  { transform: translateX(-50%) translateY(9px); }
-  63%  { transform: translateX(-50%) translateY(0); }
-  67%  { transform: translateX(-50%) translateY(9px); }
-  71%  { opacity: 1; transform: translateX(-50%) translateY(0); }
-  /* gone */
-  100% { opacity: 0; transform: translateX(-50%) translateY(0); }
+@keyframes hero-scroll-hint-in {
+  to { opacity: 1; }
+}
+
+@keyframes hero-scroll-hint-nod {
+  0%, 100% { transform: translateX(-50%) translateY(0); }
+  50%      { transform: translateX(-50%) translateY(7px); }
 }
 
 @media (prefers-reduced-motion: reduce) {

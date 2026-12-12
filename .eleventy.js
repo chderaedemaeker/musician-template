@@ -151,16 +151,30 @@ async function buildProgressiveImg(inputPath, alt) {
     const imgAttrs = `class="prog-img" src="${holder}" width="${info.width}" height="${info.height}" alt="${altEsc}"`;
     const credit = creditHtml(inputPath);
 
+    // Small, heavily compressed stand-ins: shown first, replaced by the
+    // real photo once every stand-in on screen has arrived.
+    const lowMeta = await Image(inputPath, lowImageOptions());
+    const lowAttr = ` data-low-srcset="${lowMeta.jpeg.map(i => `${i.url} ${i.width}w`).join(', ')}"`;
+
     const original = passthroughUrl(inputPath);
     if (original) {
-        return `<div class="prog-img-wrap" style="background-color:${info.color}"><img ${imgAttrs} data-src="${original}" /></div>${credit}`;
+        return `<div class="prog-img-wrap" style="background-color:${info.color}"><img ${imgAttrs}${lowAttr} data-src="${original}" /></div>${credit}`;
     }
 
     const fullMeta = await Image(inputPath, imageOptions());
     const jpegSrcset = fullMeta.jpeg.map(i => `${i.url} ${i.width}w`).join(', ');
     const fullSrc = fullMeta.jpeg[fullMeta.jpeg.length - 1].url;
 
-    return `<div class="prog-img-wrap" style="background-color:${info.color}"><img ${imgAttrs} data-src="${fullSrc}" data-srcset="${jpegSrcset}" /></div>${credit}`;
+    return `<div class="prog-img-wrap" style="background-color:${info.color}"><img ${imgAttrs}${lowAttr} data-src="${fullSrc}" data-srcset="${jpegSrcset}" /></div>${credit}`;
+}
+
+function lowImageOptions() {
+    return {
+        ...imageOptions([320, 640, 1280]),
+        sharpJpegOptions: { quality: 45, progressive: true, mozjpeg: true },
+        // own file names, so they never overwrite a full-quality file
+        filenameFormat: (id, src, width, format) => randomHash(src + ":low", width, format),
+    };
 }
 
 // Shared image processing options — progressive JPEG, high quality
@@ -205,7 +219,7 @@ module.exports = function (eleventyConfig) {
         }
     });
 
-    // Progressive image shortcode — blurry placeholder → full quality crossfade
+    // Progressive image shortcode — colour tile → small stand-in → real photo
     eleventyConfig.addShortcode("progressiveImage", async function(src, alt = "") {
         if (!src) return "";
         const inputPath = src.startsWith("/") ? `_input${src}` : src;

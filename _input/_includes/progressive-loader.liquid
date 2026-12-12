@@ -1,37 +1,95 @@
 <script>
+  /* Photos load in two steps: a small stand-in fades in over the
+     dominant-colour tile, and once every stand-in on screen has arrived
+     the real photos are fetched and take their place. */
   (function () {
-    function loadFull(img) {
-      /* Start loading the full image over the dominant-colour tile */
-      var src = img.dataset.src;
-      var started = (window.performance && performance.now) ? performance.now() : 0;
-      if (img.dataset.srcset) img.srcset = img.dataset.srcset;
-      img.removeAttribute('data-src');
-      img.removeAttribute('data-srcset');
-      img.src = src;
+    var MIN_COLOUR_MS = 350;   /* the colour tile always shows for a beat */
+    var LOW_TIMEOUT_MS = 4000; /* a stuck stand-in never holds the others back */
+    var pendingLow = 0;
+    var waiting = [];
 
-      /* Fade in only once the frame is fully decoded — no half-painted pop.
-         The colour tile always shows for a beat first, even when the image
-         arrives instantly from cache, so the reveal is always a soft fade. */
-      var MIN_COLOUR_MS = 350;
-      function onLoaded() {
-        var elapsed = started ? (performance.now() - started) : 0;
-        var wait = Math.max(0, MIN_COLOUR_MS - elapsed);
-        setTimeout(function () {
-          /* two frames so the browser commits the decoded frame before the fade starts */
-          requestAnimationFrame(function () {
-            requestAnimationFrame(function () { img.classList.add('prog-loaded'); });
-          });
-        }, wait);
+    function now() { return (window.performance && performance.now) ? performance.now() : 0; }
+
+    /* CSS pixels the photo really spans: object-fit: cover can show it
+       wider than its box. Layout size, so rotations and zooms don't count. */
+    function shownWidth(img) {
+      var w = img.offsetWidth, h = img.offsetHeight;
+      var nw = +img.getAttribute('width'), nh = +img.getAttribute('height');
+      if (nw && nh && h) w = Math.max(w, h * nw / nh);
+      return Math.ceil(w || window.innerWidth);
+    }
+
+    /* Fade in only once the frame is decoded — no half-painted pop */
+    function reveal(img, started) {
+      var wait = Math.max(0, MIN_COLOUR_MS - (started ? now() - started : 0));
+      setTimeout(function () {
+        /* two frames so the browser commits the decoded frame before the fade starts */
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () { img.classList.add('prog-loaded'); });
+        });
+      }, wait);
+    }
+
+    /* Run ok() once el's current picture is ready, bad() if it fails */
+    function whenReady(el, ok, bad) {
+      function viaEvents() {
+        /* the blank holder also counts as "complete" — only a real file does */
+        if (el.complete && el.naturalWidth && (el.currentSrc || '').indexOf('data:') !== 0) return ok();
+        el.addEventListener('load', ok, { once: true });
+        el.addEventListener('error', bad, { once: true });
       }
-      function fallback() {
-        if (img.complete && img.naturalWidth) onLoaded();
-        else img.addEventListener('load', onLoaded, { once: true });
+      if (el.decode) el.decode().then(ok, viaEvents);
+      else viaEvents();
+    }
+
+    function loadHigh(img, started, hasLow) {
+      var src = img.dataset.src, set = img.dataset.srcset;
+      if (!src) return;
+      var sizes = shownWidth(img) + 'px';
+      /* fetch and decode off-screen, then swap — the stand-in stays up meanwhile */
+      var pre = new Image();
+      if (set) { pre.sizes = sizes; pre.srcset = set; }
+      pre.src = src;
+      function swap() {
+        if (set) { img.sizes = sizes; img.srcset = set; }
+        else { img.removeAttribute('srcset'); img.removeAttribute('sizes'); }
+        img.src = src;
+        img.removeAttribute('data-src');
+        img.removeAttribute('data-srcset');
+        img.removeAttribute('data-low-srcset');
+        /* also covers a stand-in that never showed up */
+        if (!img.classList.contains('prog-loaded')) reveal(img, started);
       }
-      if (img.decode) {
-        img.decode().then(onLoaded, fallback);
-      } else {
-        fallback();
+      /* if the real photo fails, the stand-in simply stays */
+      whenReady(pre, swap, hasLow ? function () {} : swap);
+    }
+
+    function flush() {
+      var list = waiting;
+      waiting = [];
+      list.forEach(function (img) { loadHigh(img, 0, true); });
+    }
+
+    function loadLow(img) {
+      var started = now();
+      var low = img.dataset.lowSrcset;
+      if (!low) { loadHigh(img, started, false); return; }
+      pendingLow++;
+      var settled = false, shown = false;
+      function settle() {
+        if (settled) return;
+        settled = true;
+        waiting.push(img);
+        if (--pendingLow === 0) flush();
       }
+      setTimeout(settle, LOW_TIMEOUT_MS);
+      /* a third of the real resolution is plenty for a stand-in */
+      img.sizes = Math.ceil(shownWidth(img) / 3) + 'px';
+      img.srcset = low;
+      whenReady(img, function () {
+        if (!shown) { shown = true; reveal(img, started); }
+        settle();
+      }, settle);
     }
 
     function init() {
@@ -45,7 +103,7 @@
             var img = e.target.tagName === 'IMG'
               ? e.target
               : e.target.querySelector('img.prog-img[data-src]');
-            if (img) loadFull(img);
+            if (img) loadLow(img);
             io.unobserve(e.target);
           });
         }, { rootMargin: '600px' });
@@ -57,7 +115,7 @@
           io.observe(target);
         });
       } else {
-        imgs.forEach(loadFull);
+        imgs.forEach(loadLow);
       }
     }
 
