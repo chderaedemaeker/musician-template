@@ -154,7 +154,7 @@ async function buildProgressiveImg(inputPath, alt) {
     // Small, heavily compressed stand-ins: shown first, replaced by the
     // real photo once every stand-in on screen has arrived.
     const lowMeta = await Image(inputPath, lowImageOptions());
-    const lowAttr = ` data-low-srcset="${lowMeta.jpeg.map(i => `${i.url} ${i.width}w`).join(', ')}"`;
+    const lowAttr = ` data-low-srcset="${lowMeta.avif.map(i => `${i.url} ${i.width}w`).join(', ')}"`;
 
     const original = passthroughUrl(inputPath);
     if (original) {
@@ -175,7 +175,10 @@ async function buildProgressiveImg(inputPath, alt) {
 function lowImageOptions() {
     return {
         ...imageOptions([320, 640, 1280]),
-        sharpJpegOptions: { quality: 45, progressive: true, mozjpeg: true },
+        // AVIF with full colour detail: a JPEG this small goes blotchy.
+        // Browsers without AVIF skip the stand-in and wait for the real photo.
+        formats: ["avif"],
+        sharpAvifOptions: { quality: 42, chromaSubsampling: "4:4:4" },
         // own file names, so they never overwrite a full-quality file
         filenameFormat: (id, src, width, format) => randomHash(src + ":low", width, format),
     };
