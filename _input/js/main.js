@@ -55,7 +55,9 @@
         var pinY = parseFloat(getComputedStyle(nav).marginTop) || 0;
         if (y >= pinY - 1) nav.classList.add('is-scrolled');
         else if (y < pinY - 40) nav.classList.remove('is-scrolled');
-        var pastY = window.innerHeight - nav.offsetHeight;
+        /* the hero's own height — the window's changes as iOS hides its toolbar */
+        var hero = document.querySelector('.hero-fullscreen');
+        var pastY = (hero ? hero.offsetHeight : window.innerHeight) - nav.offsetHeight;
         if (y >= pastY) nav.classList.add('nav--past');
         /* no slack on the way back: the veil must be gone before the photo shows under the bar */
         else if (y < pastY - 2) nav.classList.remove('nav--past');

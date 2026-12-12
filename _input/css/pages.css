@@ -6,7 +6,9 @@
 .hero-fullscreen {
   position: relative;
   height: 100vh;          /* fallback */
-  height: 100dvh;         /* accounts for iOS browser chrome */
+  /* svh = the screen with the browser's toolbars showing, and it stays
+     that size: dvh grew and shrank as iOS hid its toolbar on scroll */
+  height: 100svh;
   width: 100%;
   overflow: hidden;
   display: flex;

@@ -425,13 +425,13 @@ main {
 /* The home bar starts near the bottom edge of the hero and pins at
    the top — pure position: sticky, nothing animated per frame. The
    margins cancel exactly (top + height + bottom = 0), so the hero still
-   begins at the very top of the page. dvh follows the hero's own height. */
+   begins at the very top of the page. svh matches the hero's own height. */
 .nav-transparent {
   height: var(--nav-height);
   margin-top: calc(88vh - var(--nav-height) / 2);
   margin-bottom: calc(-88vh - var(--nav-height) / 2);
-  margin-top: calc(88dvh - var(--nav-height) / 2);
-  margin-bottom: calc(-88dvh - var(--nav-height) / 2);
+  margin-top: calc(88svh - var(--nav-height) / 2);
+  margin-bottom: calc(-88svh - var(--nav-height) / 2);
 }
 
 /* The menu arrives word by word once the page is there */
