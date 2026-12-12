@@ -161,7 +161,11 @@ async function buildProgressiveImg(inputPath, alt) {
         return `<div class="prog-img-wrap" style="background-color:${info.color}"><img ${imgAttrs}${lowAttr} data-src="${original}" /></div>${credit}`;
     }
 
-    const fullMeta = await Image(inputPath, imageOptions());
+    // Sizes up to the photo's own width — a 1350px photo also gets a
+    // 1350px file, not just the steps below it
+    const steps = [600, 1200, 1800, 2400, 3200];
+    const widths = steps.filter(w => w < info.width).concat(Math.min(info.width, steps[steps.length - 1]));
+    const fullMeta = await Image(inputPath, imageOptions(widths));
     const jpegSrcset = fullMeta.jpeg.map(i => `${i.url} ${i.width}w`).join(', ');
     const fullSrc = fullMeta.jpeg[fullMeta.jpeg.length - 1].url;
 

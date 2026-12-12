@@ -37,17 +37,18 @@
       }, wait);
     }
 
-    /* Run ok() once el's current picture is ready, bad() if it fails */
+    /* Run ok() once el's picture has arrived, bad() if it fails. Plain
+       load/error events decide; decode() may only make ok() come sooner.
+       (Safari can leave decode() of an off-page image unanswered.) */
     function whenReady(el, ok, bad) {
-      function viaEvents() {
-        /* the blank holder also counts as "complete" — only a real file does */
-        if (el.complete && el.naturalWidth && (el.currentSrc || '').indexOf('data:') !== 0) return ok();
-        if (el.complete && !el.naturalWidth) return bad(); /* already failed */
-        el.addEventListener('load', ok, { once: true });
-        el.addEventListener('error', bad, { once: true });
-      }
-      if (el.decode) el.decode().then(ok, viaEvents);
-      else viaEvents();
+      var over = false;
+      /* the blank holder also "loads" — only a real file counts */
+      function real() { return (el.currentSrc || el.src || '').indexOf('data:') !== 0; }
+      function yes() { if (!over && real()) { over = true; ok(); } }
+      function no() { if (!over && real()) { over = true; bad(); } }
+      el.addEventListener('load', yes);
+      el.addEventListener('error', no);
+      if (el.decode) el.decode().then(yes, function () {});
     }
 
     function loadHigh(img, started, hasLow) {
@@ -59,8 +60,6 @@
       var sizes = shownWidth(img) + 'px';
       /* fetch and decode off-screen, then swap — the stand-in stays up meanwhile */
       var pre = new Image();
-      if (set) { pre.sizes = sizes; pre.srcset = set; }
-      pre.src = src;
       function swap() {
         if (set) { img.sizes = sizes; img.srcset = set; }
         else { img.removeAttribute('srcset'); img.removeAttribute('sizes'); }
@@ -74,6 +73,8 @@
       }
       /* if the real photo fails, the stand-in simply stays */
       whenReady(pre, swap, hasLow ? done : swap);
+      if (set) { pre.sizes = sizes; pre.srcset = set; }
+      pre.src = src;
     }
 
     /* Nothing near the screen is waiting any more: sharpen the rest of

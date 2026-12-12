@@ -7,7 +7,8 @@
   src: url('/images/AppleGaramond-Light.ttf') format('truetype');
   font-weight: 300;
   font-style: normal;
-  font-display: swap;
+  /* text waits for the font (up to about 3s) instead of flashing a fallback */
+  font-display: block;
 }
 
 :root {
