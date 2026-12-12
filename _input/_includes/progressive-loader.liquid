@@ -1,9 +1,10 @@
 <script>
   /* Photos load in two steps. Every photo on the page gets a small
      stand-in straight away, fading in over its dominant-colour tile.
-     Once all stand-ins have arrived, the real photo replaces each one
-     that is on screen or close to it. When those are sharp, the rest of
-     the page follows quietly, two at a time, so nothing waits for a scroll. */
+     Photos on screen or close to it fetch their real file at the same
+     time, and it replaces the stand-in when it is ready. When those are
+     sharp, the rest of the page follows quietly, two at a time, so
+     nothing waits for a scroll. */
   (function () {
     var LOW_TIMEOUT_MS = 4000; /* a stuck stand-in never holds the others back */
     var pendingLow = 0;
@@ -82,7 +83,6 @@
     }
 
     function flush() {
-      if (!lowsDone) return;
       var list = near;
       near = [];
       list.forEach(function (img) { loadHigh(img, !!img.dataset.lowSrcset); });
