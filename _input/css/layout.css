@@ -464,6 +464,17 @@ main {
   background-color: transparent;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
+  /* at once: on a fast scroll up, a fading veil would ride into the photo */
+  transition: none;
+}
+
+.nav-transparent:not(.nav--past) .nav-brand a,
+.nav-transparent:not(.nav--past) .lang-picker-btn {
+  transition: none;
+}
+
+.nav-transparent:not(.nav--past) .nav-links a {
+  transition: text-decoration-color var(--dur-fast) var(--ease);
 }
 
 .nav-transparent:not(.nav--past) .nav-brand a {

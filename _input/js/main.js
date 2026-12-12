@@ -57,7 +57,8 @@
         else if (y < pinY - 40) nav.classList.remove('is-scrolled');
         var pastY = window.innerHeight - nav.offsetHeight;
         if (y >= pastY) nav.classList.add('nav--past');
-        else if (y < pastY - 40) nav.classList.remove('nav--past');
+        /* no slack on the way back: the veil must be gone before the photo shows under the bar */
+        else if (y < pastY - 2) nav.classList.remove('nav--past');
       } else {
         /* hysteresis: no flickering around a single threshold */
         if (y > 90) nav.classList.add('is-scrolled');
