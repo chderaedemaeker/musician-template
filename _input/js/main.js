@@ -80,10 +80,10 @@
     apply();
   });
 
-  /* Reveal animations. Elements in a .reveal-group (card grids) flow in
-     on load with a tiny stagger — waiting for scroll would hide that
-     there is more below the fold. Standalone .reveal elements still
-     appear as they scroll into view. */
+  /* Reveal animations. Elements in a .reveal-group (card grids) fade in
+     together on load — waiting for scroll would hide that there is more
+     below the fold. Standalone .reveal elements still appear as they
+     scroll into view. */
   document.addEventListener('DOMContentLoaded', function () {
     var els = Array.prototype.slice.call(document.querySelectorAll('.reveal'));
     if (!els.length) return;
@@ -95,13 +95,12 @@
     var grouped = els.filter(function (el) { return el.closest('.reveal-group'); });
     var solo = els.filter(function (el) { return !el.closest('.reveal-group'); });
 
-    /* Each group reveals its members with a stagger the moment the
-       group scrolls into view */
+    /* Each group reveals all its members at once the moment the group
+       scrolls into view */
     var groupIo = new IntersectionObserver(function (entries) {
       entries.forEach(function (entry) {
         if (!entry.isIntersecting) return;
-        Array.prototype.forEach.call(entry.target.querySelectorAll('.reveal'), function (el, i) {
-          el.style.transitionDelay = Math.min(i * 90, 700) + 'ms';
+        Array.prototype.forEach.call(entry.target.querySelectorAll('.reveal'), function (el) {
           el.classList.add('is-visible');
         });
         groupIo.unobserve(entry.target);
@@ -407,7 +406,7 @@
 /* ============================================
    Note drift — floating, word-by-word notes.
    Any .note-drift element gets the treatment:
-   words rise out of a blur one by one, then
+   words rise out of a blur together, then
    keep floating and pulsating individually.
    data-settle makes the thought recede after
    it has been said (used on the home page).
@@ -428,18 +427,15 @@
       });
     }
     var gi = 0;
-    function makeQuoteMark(char, delay) {
+    function makeQuoteMark(char) {
       var q = document.createElement('span');
       q.className = 'nw nq';
-      q.style.transitionDelay = delay.toFixed(2) + 's';
       q.textContent = char;
       return q;
     }
     function appendWord(p, w) {
       var outer = document.createElement('span');
       outer.className = 'nw';
-      /* quick stagger, capped so even a long note is all there within a second */
-      outer.style.transitionDelay = Math.min(gi * 0.015, 0.5).toFixed(2) + 's';
       var inner = document.createElement('span');
       inner.className = 'nw-i';
       inner.style.animationDuration = (3.4 + (gi % 5) * 0.5) + 's';
@@ -454,13 +450,13 @@
       /* newlines in the text are the note's own line breaks — keep them */
       var raw = p.textContent.replace(/^\s+|\s+$/g, '');
       p.textContent = '';
-      if (isQuote) p.appendChild(makeQuoteMark('\u201C ', 0));
+      if (isQuote) p.appendChild(makeQuoteMark('\u201C '));
       raw.split(/(\n+)/).forEach(function (seg) {
         if (!seg) return;
         if (/^\n+$/.test(seg)) { p.appendChild(document.createElement('br')); return; }
         seg.split(/\s+/).filter(Boolean).forEach(function (w) { appendWord(p, w); });
       });
-      if (isQuote) p.appendChild(makeQuoteMark(' \u201D', Math.min(gi * 0.015, 0.5) + 0.05));
+      if (isQuote) p.appendChild(makeQuoteMark(' \u201D'));
     });
     return gi;
   }
@@ -472,9 +468,9 @@
     Array.prototype.forEach.call(boxes, function (box) {
       var textEl = box.querySelector('.note-drift-text');
       if (!textEl) return;
-      var count = splitWords(textEl);
+      splitWords(textEl);
       /* the note's photo stack (inside the box, or right after it) fades
-         in once half the words have arrived */
+         in together with the words */
       var ATTACH = '.note-photos:not(.note-photos--peek), .note-media, .note-links';
       var photoBlocks = Array.prototype.slice.call(box.querySelectorAll(ATTACH));
       var sib = box.nextElementSibling;
@@ -483,9 +479,9 @@
       if (reduced) { box.classList.add('is-live'); showPhotos(); return; }
       function start() {
         box.classList.add('is-live');
-        setTimeout(showPhotos, Math.min(count * 15, 500) / 2 + 150);
+        showPhotos();
         if (box.hasAttribute('data-settle')) {
-          setTimeout(function () { box.classList.add('is-settled'); }, Math.min(count * 15, 500) + 2300);
+          setTimeout(function () { box.classList.add('is-settled'); }, 2300);
         }
       }
       if ('IntersectionObserver' in window) {
