@@ -443,8 +443,8 @@ main {
 .nav-transparent .nav-links a,
 .nav-transparent .nav-inner > .lang-picker {
   /* backwards only: afterwards the normal styles (quiet-bar fade) rule again */
-  animation: nav-link-in 700ms var(--ease) backwards;
-  animation-delay: calc(600ms + var(--i, 0) * 90ms);
+  animation: nav-link-in 450ms var(--ease) backwards;
+  animation-delay: calc(150ms + var(--i, 0) * 50ms);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -6,21 +6,21 @@
     <meta name="description" content="{{ description | default: '' }}">
     <title>{% if title %}{{ title }} — {% endif %}{{ languages[page.lang].site_title }}</title>
     {% include "css.liquid" %}
-    <script src="https://identity.netlify.com/v1/netlify-identity-widget.js"></script>
+    {% comment %} defer: in the head without it, this outside script held up the whole page {% endcomment %}
+    <script defer src="https://identity.netlify.com/v1/netlify-identity-widget.js"></script>
 </head>
 <body>
     {{ content }}
     {% include "footer.liquid" %}
     <script>
-      if (window.netlifyIdentity) {
-        window.netlifyIdentity.on("init", function(user) {
-          if (!user) {
-            window.netlifyIdentity.on("login", function() {
-              document.location.href = "/admin/";
-            });
-          }
+      /* deferred scripts have run by DOMContentLoaded; a login can only
+         happen when nobody is logged in, so no need to wait for "init" */
+      document.addEventListener("DOMContentLoaded", function () {
+        if (!window.netlifyIdentity) return;
+        window.netlifyIdentity.on("login", function () {
+          document.location.href = "/admin/";
         });
-      }
+      });
     </script>
     {% include "progressive-loader.liquid" %}
 </body>

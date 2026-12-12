@@ -12,8 +12,7 @@ img.prog-img {
   /* Invisible until loaded — the wrapper's dominant colour shows behind.
      transform stays in the list so card hover zooms keep animating. */
   opacity: 0;
-  /* same dissolve as the about-page gallery */
-  transition: opacity 1.2s var(--ease), transform 400ms var(--ease);
+  transition: opacity 0.4s var(--ease), transform 400ms var(--ease);
 }
 
 /* Full image loaded: fade in over the colour */

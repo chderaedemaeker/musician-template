@@ -5,7 +5,6 @@
      that is on screen or close to it. When those are sharp, the rest of
      the page follows quietly, two at a time, so nothing waits for a scroll. */
   (function () {
-    var MIN_COLOUR_MS = 350;   /* the colour tile always shows for a beat */
     var LOW_TIMEOUT_MS = 4000; /* a stuck stand-in never holds the others back */
     var pendingLow = 0;
     var lowsDone = false;
@@ -14,8 +13,6 @@
     var busy = 0;    /* real photos being fetched right now */
     var REST_AT_ONCE = 2;
     var saveData = !!(navigator.connection && navigator.connection.saveData);
-
-    function now() { return (window.performance && performance.now) ? performance.now() : 0; }
 
     /* CSS pixels the photo really spans: object-fit: cover can show it
        wider than its box. Layout size, so rotations and zooms don't count. */
@@ -26,15 +23,12 @@
       return Math.ceil(w || window.innerWidth);
     }
 
-    /* Fade in only once the frame is decoded — no half-painted pop */
-    function reveal(img, started) {
-      var wait = Math.max(0, MIN_COLOUR_MS - (started ? now() - started : 0));
-      setTimeout(function () {
-        /* two frames so the browser commits the decoded frame before the fade starts */
-        requestAnimationFrame(function () {
-          requestAnimationFrame(function () { img.classList.add('prog-loaded'); });
-        });
-      }, wait);
+    /* Fade in as soon as the picture is there: two frames so the
+       browser commits it before the fade starts */
+    function reveal(img) {
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () { img.classList.add('prog-loaded'); });
+      });
     }
 
     /* Run ok() once el's picture has arrived, bad() if it fails. Plain
@@ -51,7 +45,7 @@
       if (el.decode) el.decode().then(yes, function () {});
     }
 
-    function loadHigh(img, started, hasLow) {
+    function loadHigh(img, hasLow) {
       var src = img.dataset.src, set = img.dataset.srcset;
       if (!src || img._progHigh) return;
       img._progHigh = true;
@@ -68,7 +62,7 @@
         img.removeAttribute('data-srcset');
         img.removeAttribute('data-low-srcset');
         /* also covers a stand-in that never showed up */
-        if (!img.classList.contains('prog-loaded')) reveal(img, started);
+        if (!img.classList.contains('prog-loaded')) reveal(img);
         done();
       }
       /* if the real photo fails, the stand-in simply stays */
@@ -83,7 +77,7 @@
       if (!lowsDone || near.length || saveData) return;
       for (var i = 0; i < all.length && busy < REST_AT_ONCE; i++) {
         var img = all[i];
-        if (!img._progHigh && img.dataset.src) loadHigh(img, 0, !!img.dataset.lowSrcset);
+        if (!img._progHigh && img.dataset.src) loadHigh(img, !!img.dataset.lowSrcset);
       }
     }
 
@@ -91,7 +85,7 @@
       if (!lowsDone) return;
       var list = near;
       near = [];
-      list.forEach(function (img) { loadHigh(img, 0, !!img.dataset.lowSrcset); });
+      list.forEach(function (img) { loadHigh(img, !!img.dataset.lowSrcset); });
       rest();
     }
 
@@ -101,7 +95,6 @@
     }
 
     function loadLow(img) {
-      var started = now();
       var low = img.dataset.lowSrcset;
       if (!low) return; /* no stand-in: the real photo comes when it is near */
       pendingLow++;
@@ -116,7 +109,7 @@
       img.sizes = Math.ceil(shownWidth(img) / 3) + 'px';
       img.srcset = low;
       whenReady(img, function () {
-        if (!shown) { shown = true; reveal(img, started); }
+        if (!shown) { shown = true; reveal(img); }
         settle();
       }, settle);
     }
@@ -151,10 +144,9 @@
       }
     }
 
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', init);
-    } else {
-      init();
-    }
+    /* This script sits after every photo in the page, so it starts right
+       away — waiting for DOMContentLoaded would also wait for the
+       scripts that follow it. */
+    init();
   })();
 </script>

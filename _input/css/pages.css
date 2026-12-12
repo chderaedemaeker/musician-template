@@ -1271,8 +1271,8 @@ li:last-child > .upcoming-item {
   pointer-events: none;
   opacity: 0;
   transform: translateX(-50%);
-  animation: hero-scroll-hint-in 1.2s ease 1.6s forwards,
-             hero-scroll-hint-nod 2.8s ease-in-out 2.8s infinite;
+  animation: hero-scroll-hint-in 0.8s ease 0.8s forwards,
+             hero-scroll-hint-nod 2.8s ease-in-out 1.6s infinite;
 }
 
 .hero-scroll-hint svg { display: block; }
