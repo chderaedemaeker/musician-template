@@ -1,12 +1,19 @@
 <script>
-  /* Photos load in two steps: a small stand-in fades in over the
-     dominant-colour tile, and once every stand-in on screen has arrived
-     the real photos are fetched and take their place. */
+  /* Photos load in two steps. Every photo on the page gets a small
+     stand-in straight away, fading in over its dominant-colour tile.
+     Once all stand-ins have arrived, the real photo replaces each one
+     that is on screen or close to it. When those are sharp, the rest of
+     the page follows quietly, two at a time, so nothing waits for a scroll. */
   (function () {
     var MIN_COLOUR_MS = 350;   /* the colour tile always shows for a beat */
     var LOW_TIMEOUT_MS = 4000; /* a stuck stand-in never holds the others back */
     var pendingLow = 0;
-    var waiting = [];
+    var lowsDone = false;
+    var near = [];   /* photos on or close to the screen, awaiting the real file */
+    var all = [];
+    var busy = 0;    /* real photos being fetched right now */
+    var REST_AT_ONCE = 2;
+    var saveData = !!(navigator.connection && navigator.connection.saveData);
 
     function now() { return (window.performance && performance.now) ? performance.now() : 0; }
 
@@ -35,6 +42,7 @@
       function viaEvents() {
         /* the blank holder also counts as "complete" — only a real file does */
         if (el.complete && el.naturalWidth && (el.currentSrc || '').indexOf('data:') !== 0) return ok();
+        if (el.complete && !el.naturalWidth) return bad(); /* already failed */
         el.addEventListener('load', ok, { once: true });
         el.addEventListener('error', bad, { once: true });
       }
@@ -44,7 +52,10 @@
 
     function loadHigh(img, started, hasLow) {
       var src = img.dataset.src, set = img.dataset.srcset;
-      if (!src) return;
+      if (!src || img._progHigh) return;
+      img._progHigh = true;
+      busy++;
+      function done() { busy--; rest(); }
       var sizes = shownWidth(img) + 'px';
       /* fetch and decode off-screen, then swap — the stand-in stays up meanwhile */
       var pre = new Image();
@@ -59,28 +70,45 @@
         img.removeAttribute('data-low-srcset');
         /* also covers a stand-in that never showed up */
         if (!img.classList.contains('prog-loaded')) reveal(img, started);
+        done();
       }
       /* if the real photo fails, the stand-in simply stays */
-      whenReady(pre, swap, hasLow ? function () {} : swap);
+      whenReady(pre, swap, hasLow ? done : swap);
+    }
+
+    /* Nothing near the screen is waiting any more: sharpen the rest of
+       the page in reading order (not for visitors on a data-saving setting) */
+    function rest() {
+      if (!lowsDone || near.length || saveData) return;
+      for (var i = 0; i < all.length && busy < REST_AT_ONCE; i++) {
+        var img = all[i];
+        if (!img._progHigh && img.dataset.src) loadHigh(img, 0, !!img.dataset.lowSrcset);
+      }
     }
 
     function flush() {
-      var list = waiting;
-      waiting = [];
-      list.forEach(function (img) { loadHigh(img, 0, true); });
+      if (!lowsDone) return;
+      var list = near;
+      near = [];
+      list.forEach(function (img) { loadHigh(img, 0, !!img.dataset.lowSrcset); });
+      rest();
+    }
+
+    function isNear(img) {
+      near.push(img);
+      flush();
     }
 
     function loadLow(img) {
       var started = now();
       var low = img.dataset.lowSrcset;
-      if (!low) { loadHigh(img, started, false); return; }
+      if (!low) return; /* no stand-in: the real photo comes when it is near */
       pendingLow++;
       var settled = false, shown = false;
       function settle() {
         if (settled) return;
         settled = true;
-        waiting.push(img);
-        if (--pendingLow === 0) flush();
+        if (--pendingLow === 0) { lowsDone = true; flush(); }
       }
       setTimeout(settle, LOW_TIMEOUT_MS);
       /* a third of the real resolution is plenty for a stand-in */
@@ -93,8 +121,11 @@
     }
 
     function init() {
-      var imgs = document.querySelectorAll('img.prog-img[data-src]');
+      var imgs = [].slice.call(document.querySelectorAll('img.prog-img[data-src]'));
       if (!imgs.length) return;
+      all = imgs;
+      imgs.forEach(loadLow);
+      if (!pendingLow) lowsDone = true;
       if ('IntersectionObserver' in window) {
         var io = new IntersectionObserver(function (entries) {
           entries.forEach(function (e) {
@@ -103,7 +134,7 @@
             var img = e.target.tagName === 'IMG'
               ? e.target
               : e.target.querySelector('img.prog-img[data-src]');
-            if (img) loadLow(img);
+            if (img) isNear(img);
             io.unobserve(e.target);
           });
         }, { rootMargin: '600px' });
@@ -115,7 +146,7 @@
           io.observe(target);
         });
       } else {
-        imgs.forEach(loadLow);
+        imgs.forEach(isNear);
       }
     }
 
